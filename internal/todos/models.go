@@ -66,6 +66,10 @@ type CreateTask interface {
 	CreateTask(context.Context, database.CreateTaskParams) (database.Task, error)
 }
 
+type TaskRequestByName struct {
+	TaskName string `json:"task_name"`
+}
+
 type LoginUser struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`

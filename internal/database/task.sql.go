@@ -80,6 +80,30 @@ func (q *Queries) GetDefaultName(ctx context.Context, userID uuid.UUID) ([]strin
 	return items, nil
 }
 
+const getTaskByName = `-- name: GetTaskByName :one
+select id, created_at, updated_at, task_name, task_desc, deadline, user_id from tasks where user_id = $1 and task_name = $2
+`
+
+type GetTaskByNameParams struct {
+	UserID   uuid.UUID
+	TaskName string
+}
+
+func (q *Queries) GetTaskByName(ctx context.Context, arg GetTaskByNameParams) (Task, error) {
+	row := q.db.QueryRowContext(ctx, getTaskByName, arg.UserID, arg.TaskName)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TaskName,
+		&i.TaskDesc,
+		&i.Deadline,
+		&i.UserID,
+	)
+	return i, err
+}
+
 const getTaskByUserId = `-- name: GetTaskByUserId :many
 select id, created_at, updated_at, task_name, task_desc, deadline, user_id from tasks where user_id = $1
 `

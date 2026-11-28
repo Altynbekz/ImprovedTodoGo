@@ -139,8 +139,41 @@ func GetAllTodo(cfg *api.ApiConfig) http.Handler {
 	})
 }
 
-func GetTodoByName() http.Handler {
+func GetTodoByName(cfg *api.ApiConfig) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bearer, err := auth.GetBearer(r.Header)
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not authorize the user")
+			return
+		}
+		id, err := auth.ValidateJwt(bearer, cfg.SecretKey)
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not authorize the user")
+			return
+		}
 
+		name := strings.TrimSpace(r.PathValue("name"))
+		if name == "" {
+			utils.JsonResponseError(w, http.StatusBadRequest, "Task name is required")
+			return
+		}
+
+		ctx := r.Context()
+		taskParams := database.GetTaskByNameParams{
+			UserID:   id,
+			TaskName: name,
+		}
+
+		task, err := cfg.Db.GetTaskByName(ctx, taskParams)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				utils.JsonResponseError(w, http.StatusNotFound, "The task was not found")
+				return
+			}
+			utils.JsonResponseError(w, http.StatusInternalServerError, "Could not fetch the data")
+			return
+		}
+
+		utils.JsonResponse(w, http.StatusOK, "The task was fetched successfully", taskToResponse(task))
 	})
 }
