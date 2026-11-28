@@ -161,7 +161,7 @@ func DeleteUser(cfg *api.ApiConfig) http.Handler {
 
 		//check and validate the user
 		username := strings.TrimSpace(r.URL.Query().Get("username"))
-		token, err := auth.GetBearer(r.Header)
+		id, err := ValidateRequest(r.Header, cfg.SecretKey)
 		if err != nil {
 			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return
@@ -169,12 +169,6 @@ func DeleteUser(cfg *api.ApiConfig) http.Handler {
 
 		if username == "" {
 			utils.JsonResponseError(w, http.StatusBadRequest, "Enter a username Please")
-			return
-		}
-		//validate the token
-		id, err := auth.ValidateJwt(token, cfg.SecretKey)
-		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return
 		}
 
@@ -214,14 +208,7 @@ func UpdateUser(db UserUpdate, secretKey string) http.Handler {
 			return
 		}
 
-		token, err := auth.GetBearer(r.Header)
-		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not receive the token")
-			return
-		}
-
-		//validate the token
-		id, err := auth.ValidateJwt(token, secretKey)
+		id, err := ValidateRequest(r.Header, secretKey)
 		if err != nil {
 			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return

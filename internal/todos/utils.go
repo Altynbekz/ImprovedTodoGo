@@ -1,10 +1,15 @@
 package todos
 
 import (
+	"Altyn/projectOne/internal/auth"
 	"Altyn/projectOne/internal/database"
+	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func GetTheLastUntitled(names []string) (int, error) {
@@ -44,4 +49,19 @@ func taskToResponse(task database.Task) TaskResponse {
 		Deadline:  deadline,
 		UserID:    task.UserID,
 	}
+}
+
+func ValidateRequest(header http.Header, secretKey string) (uuid.UUID, error) {
+	bearer, err := auth.GetBearer(header)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("Could not validate the user")
+	}
+
+	id, err := auth.ValidateJwt(bearer, secretKey)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("Could not validate the user")
+	}
+
+	return id, nil
+
 }

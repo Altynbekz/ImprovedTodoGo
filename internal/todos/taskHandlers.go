@@ -2,7 +2,6 @@ package todos
 
 import (
 	"Altyn/projectOne/internal/api"
-	"Altyn/projectOne/internal/auth"
 	"Altyn/projectOne/internal/database"
 	"Altyn/projectOne/internal/utils"
 	"database/sql"
@@ -18,17 +17,9 @@ import (
 func CreateTODO(cfg *api.ApiConfig) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
-		//get the token and verify
-		token, err := auth.GetBearer(r.Header)
+		userId, err := ValidateRequest(r.Header, cfg.SecretKey)
 		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Couldn't receive the token")
-			return
-		}
-
-		//validate the token
-		userId, err := auth.ValidateJwt(token, cfg.SecretKey)
-		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not receive any respond after validating")
+			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return
 		}
 
@@ -96,13 +87,7 @@ func GetAllTodo(cfg *api.ApiConfig) http.Handler {
 			return
 		}
 
-		//validate the users id
-		token, err := auth.GetBearer(r.Header)
-		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not get the token")
-			return
-		}
-		id, err := auth.ValidateJwt(token, cfg.SecretKey)
+		id, err := ValidateRequest(r.Header, cfg.SecretKey)
 		if err != nil {
 			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return
@@ -141,14 +126,9 @@ func GetAllTodo(cfg *api.ApiConfig) http.Handler {
 
 func GetTodoByName(cfg *api.ApiConfig) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		bearer, err := auth.GetBearer(r.Header)
+		id, err := ValidateRequest(r.Header, cfg.SecretKey)
 		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not authorize the user")
-			return
-		}
-		id, err := auth.ValidateJwt(bearer, cfg.SecretKey)
-		if err != nil {
-			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not authorize the user")
+			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
 			return
 		}
 
@@ -175,5 +155,11 @@ func GetTodoByName(cfg *api.ApiConfig) http.Handler {
 		}
 
 		utils.JsonResponse(w, http.StatusOK, "The task was fetched successfully", taskToResponse(task))
+	})
+}
+
+func UpdateTaskHandler(cfg *api.ApiConfig) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
 	})
 }
