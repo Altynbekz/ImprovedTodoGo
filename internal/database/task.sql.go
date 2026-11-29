@@ -53,6 +53,22 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 	return i, err
 }
 
+const findTaskByName = `-- name: FindTaskByName :one
+select exists (select 1 from tasks where user_id = $1 and task_name = $2)
+`
+
+type FindTaskByNameParams struct {
+	UserID   uuid.UUID
+	TaskName string
+}
+
+func (q *Queries) FindTaskByName(ctx context.Context, arg FindTaskByNameParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, findTaskByName, arg.UserID, arg.TaskName)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getDefaultName = `-- name: GetDefaultName :many
 select task_name from tasks where user_id = $1 and task_name like 'untitled%'
 `
@@ -78,6 +94,25 @@ func (q *Queries) GetDefaultName(ctx context.Context, userID uuid.UUID) ([]strin
 		return nil, err
 	}
 	return items, nil
+}
+
+const getTaskById = `-- name: GetTaskById :one
+select id, created_at, updated_at, task_name, task_desc, deadline, user_id from tasks where id = $1
+`
+
+func (q *Queries) GetTaskById(ctx context.Context, id uuid.UUID) (Task, error) {
+	row := q.db.QueryRowContext(ctx, getTaskById, id)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TaskName,
+		&i.TaskDesc,
+		&i.Deadline,
+		&i.UserID,
+	)
+	return i, err
 }
 
 const getTaskByName = `-- name: GetTaskByName :one
@@ -137,4 +172,43 @@ func (q *Queries) GetTaskByUserId(ctx context.Context, userID uuid.UUID) ([]Task
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateTask = `-- name: UpdateTask :one
+update tasks
+set task_name = $1,
+    task_desc = $2,
+    deadline = $3,
+    updated_at = now()
+where id = $4 and user_id = $5
+returning id, created_at, updated_at, task_name, task_desc, deadline, user_id
+`
+
+type UpdateTaskParams struct {
+	TaskName string
+	TaskDesc string
+	Deadline sql.NullTime
+	ID       uuid.UUID
+	UserID   uuid.UUID
+}
+
+func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {
+	row := q.db.QueryRowContext(ctx, updateTask,
+		arg.TaskName,
+		arg.TaskDesc,
+		arg.Deadline,
+		arg.ID,
+		arg.UserID,
+	)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TaskName,
+		&i.TaskDesc,
+		&i.Deadline,
+		&i.UserID,
+	)
+	return i, err
 }

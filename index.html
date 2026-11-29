@@ -1,548 +1,1649 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0018F9">
-    <title>Boolean Sequence</title>
-    <style>
-        :root {
-            color-scheme: light;
-            --blue: #0018F9;
-            --white: #FFFFFF;
-            --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-            --sans: Inter, "Helvetica Neue", Arial, sans-serif;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATELIER — Personal Task Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F6F4EF;
+      --bg-surface: #EFECE5;
+      --bg-elevated: #FAF9F6;
+      --text-primary: #1C1B19;
+      --text-secondary: #6E6A62;
+      --text-muted: #9C968B;
+      --border-hairline: #DCD7CC;
+      --border-strong: #1C1B19;
+      --accent-primary: #2C3539;
+      --accent-primary-hover: #1C2326;
+      --accent-warm: #9A5B44;
+      --accent-ok: #4F6354;
+      --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
-        * {
-            box-sizing: border-box;
-            border-radius: 0;
-        }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        html,
-        body {
-            width: 100%;
-            min-width: 320px;
-            min-height: 100%;
-            margin: 0;
-        }
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
 
-        body {
-            min-height: 100vh;
-            overflow: hidden;
-            background: var(--white);
-            color: var(--blue);
-            font-family: var(--sans);
-        }
+    button, input, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
 
-        button {
-            min-height: 36px;
-            border: 1px solid var(--blue);
-            border-radius: 0;
-            background: var(--white);
-            color: var(--blue);
-            cursor: pointer;
-            font: 11px var(--mono);
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
 
-        button:focus-visible {
-            outline: 2px solid var(--blue);
-            outline-offset: 3px;
-        }
+    .hidden {
+      display: none !important;
+    }
 
-        #field {
-            position: fixed;
-            inset: 0;
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
+    .micro-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
 
-        .topbar,
-        .bottombar {
-            position: fixed;
-            z-index: 2;
-            right: 24px;
-            left: 24px;
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            pointer-events: none;
-        }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
 
-        .topbar {
-            top: 24px;
-        }
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
 
-        .bottombar {
-            bottom: 24px;
-            align-items: flex-end;
-        }
+    .reveal {
+      animation: fadeUp 360ms var(--ease) both;
+    }
 
-        .brand,
-        .brand-caption,
-        .mode-controls,
-        .pause-button,
-        .callout,
-        .instruction,
-        .scroll-prompt,
-        .footer-copy {
-            pointer-events: auto;
-        }
+    /* ============================================================
+       INLINE NOTICE BANNER (No browser alert())
+       ============================================================ */
+    .notice {
+      padding: 12px 16px;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-elevated);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      animation: fadeUp 240ms var(--ease) both;
+    }
 
-        .brand {
-            display: inline-flex;
-            gap: 7px;
-            padding: 8px 14px;
-            background: var(--white);
-            color: var(--blue);
-            font-size: 15px;
-            line-height: 1;
-            text-decoration: none;
-        }
+    .notice--error {
+      border-color: var(--accent-warm);
+      color: var(--accent-warm);
+      background-color: #FAF4F1;
+    }
 
-        .brand strong {
-            font-weight: 800;
-        }
+    .notice--success {
+      border-color: var(--accent-ok);
+      color: var(--accent-ok);
+      background-color: #F3F6F3;
+    }
 
-        .brand-caption {
-            display: flex;
-            gap: 4px;
-            margin-top: 5px;
-            font: 10px/1.2 var(--mono);
-            letter-spacing: 0.15em;
-        }
+    .notice__close {
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: inherit;
+      opacity: 0.7;
+      transition: opacity 200ms ease;
+    }
 
-        .brand-caption span {
-            padding: 3px 4px;
-            background: var(--white);
-        }
+    .notice__close:hover {
+      opacity: 1;
+    }
 
-        .controls {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
+    /* ============================================================
+       MINIMAL FORM CONTROLS
+       ============================================================ */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 22px;
+    }
 
-        .mode-controls {
-            display: flex;
-        }
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
 
-        .mode-controls button {
-            min-width: 52px;
-            margin-left: -1px;
-            padding: 0 11px;
-        }
+    .field input,
+    .field textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 10px 2px;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 220ms ease;
+      border-radius: 0;
+    }
 
-        .mode-controls button:first-child {
-            margin-left: 0;
-        }
+    .field textarea {
+      resize: vertical;
+      min-height: 86px;
+      line-height: 1.55;
+    }
 
-        .mode-controls button[aria-pressed="true"] {
-            position: relative;
-            z-index: 1;
-            background: var(--blue);
-            color: var(--white);
-        }
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: var(--text-muted);
+      font-weight: 300;
+    }
 
-        .pause-button {
-            padding: 0 12px;
-        }
+    .field input:focus,
+    .field textarea:focus {
+      border-bottom-color: var(--border-strong);
+    }
 
-        .callout-wrap {
-            position: fixed;
-            z-index: 1;
-            top: 22%;
-            right: 24px;
-            width: min(280px, calc(100vw - 48px));
-        }
+    .field__hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
 
-        .callout {
-            margin: 0;
-            padding: 16px 20px;
-            background: var(--white);
-            color: var(--blue);
-            font-size: 15px;
-            line-height: 1.35;
-        }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
 
-        .instruction {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 4px 5px;
-            background: var(--white);
-            color: var(--blue);
-            font: 10px/1.4 var(--mono);
-            letter-spacing: 0.08em;
-        }
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 26px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      border: 1px solid var(--accent-primary);
+      background-color: var(--accent-primary);
+      color: var(--bg-elevated);
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, opacity 220ms ease;
+    }
 
-        .hero {
-            position: fixed;
-            z-index: 1;
-            bottom: 19%;
-            left: 24px;
-            width: min(84vw, 1180px);
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            font-size: clamp(4.5rem, 13vw, 12rem);
-            font-weight: 900;
-            letter-spacing: -0.07em;
-            line-height: 0.82;
-        }
+    .btn:hover:not(:disabled) {
+      background-color: var(--accent-primary-hover);
+      border-color: var(--accent-primary-hover);
+    }
 
-        .hero-line {
-            display: block;
-            padding: 0.035em 0.11em 0.09em 0.06em;
-            background: var(--white);
-            color: var(--blue);
-            white-space: nowrap;
-        }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
 
-        .hero-line + .hero-line {
-            margin-top: 0.07em;
-            margin-left: 0.52em;
-        }
+    .btn--full {
+      width: 100%;
+    }
 
-        .edge-indicator {
-            position: fixed;
-            z-index: 2;
-            top: 50%;
-            right: 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            transform: translateY(-50%);
-        }
+    .btn--ghost {
+      background-color: transparent;
+      color: var(--text-primary);
+      border-color: var(--border-hairline);
+    }
 
-        .progress-squares {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
+    .btn--ghost:hover:not(:disabled) {
+      background-color: var(--bg-surface);
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
 
-        .progress-squares span {
-            width: 6px;
-            height: 6px;
-            border: 1px solid var(--blue);
-            background: var(--white);
-        }
+    .btn--danger {
+      background-color: transparent;
+      color: var(--accent-warm);
+      border-color: var(--accent-warm);
+    }
 
-        .progress-squares span:first-child {
-            background: var(--blue);
-        }
+    .btn--danger:hover:not(:disabled) {
+      background-color: var(--accent-warm);
+      color: var(--bg-elevated);
+    }
 
-        .edge-label {
-            padding: 3px;
-            background: var(--white);
-            color: var(--blue);
-            font: 9px var(--mono);
-            letter-spacing: 0.12em;
-            writing-mode: vertical-rl;
-            transform: rotate(180deg);
-        }
+    .btn--text {
+      padding: 4px 0;
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      position: relative;
+    }
 
-        .scroll-prompt,
-        .footer-copy {
-            background: var(--white);
-            color: var(--blue);
-            font: 11px var(--mono);
-        }
+    .btn--text::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1px;
+      background-color: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 260ms var(--ease);
+    }
 
-        .scroll-prompt {
-            padding: 8px 12px;
-            text-transform: lowercase;
-        }
+    .btn--text:hover,
+    .btn--text.is-active {
+      color: var(--text-primary);
+    }
 
-        .footer-copy {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            padding: 6px 12px;
-            white-space: nowrap;
-        }
+    .btn--text:hover::after,
+    .btn--text.is-active::after {
+      transform: scaleX(1);
+    }
 
-        .footer-glyph {
-            display: inline-flex;
-            width: 18px;
-            height: 18px;
-            align-items: center;
-            justify-content: center;
-            background: var(--blue);
-            color: var(--white);
-        }
+    /* ============================================================
+       VIEW 1: AUTH SPLIT-SCREEN (JAKOBSEN COPENHAGEN AESTHETIC)
+       ============================================================ */
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
 
-        @media (max-width: 767px) {
-            .topbar,
-            .bottombar {
-                right: 12px;
-                left: 12px;
-            }
+    .auth-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px clamp(28px, 6vw, 88px);
+      background-color: var(--bg-canvas);
+    }
 
-            .topbar {
-                top: 12px;
-            }
+    .brand-mark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+    }
 
-            .bottombar {
-                bottom: 12px;
-                gap: 8px;
-            }
+    .brand-mark__name {
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
 
-            .brand {
-                gap: 5px;
-                padding: 8px;
-                font-size: 13px;
-            }
+    .brand-mark__sub {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
 
-            .brand-caption {
-                flex-direction: column;
-                align-items: flex-start;
-                font-size: 8px;
-            }
+    .auth-form-wrap {
+      width: 100%;
+      max-width: 420px;
+      margin: 48px auto;
+    }
 
-            .controls {
-                gap: 6px;
-            }
+    .auth-heading {
+      font-size: clamp(1.9rem, 3vw, 2.5rem);
+      font-weight: 300;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      margin: 12px 0 12px;
+      color: var(--text-primary);
+    }
 
-            .mode-controls button {
-                min-width: 38px;
-                padding: 0 5px;
-                font-size: 9px;
-            }
+    .auth-subcopy {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-bottom: 34px;
+    }
 
-            .pause-button {
-                padding: 0 7px;
-                font-size: 9px;
-            }
+    .auth-switch {
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
 
-            .callout-wrap {
-                top: 20%;
-                right: 12px;
-                width: min(230px, calc(100vw - 24px));
-            }
+    .auth-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
 
-            .callout {
-                padding: 12px 14px;
-                font-size: 13px;
-            }
+    .auth-visual {
+      position: relative;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-hairline);
+      overflow: hidden;
+      min-height: 320px;
+    }
 
-            .instruction {
-                max-width: 220px;
-                font-size: 8px;
-            }
+    .auth-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(0.98) saturate(0.92);
+    }
 
-            .hero {
-                bottom: 25%;
-                left: 12px;
-                width: calc(100vw - 36px);
-                font-size: clamp(3.2rem, 13vw, 9rem);
-                letter-spacing: -0.06em;
-            }
+    .auth-visual__caption {
+      position: absolute;
+      left: 36px;
+      right: 36px;
+      bottom: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 16px;
+      border-top: 1px solid rgba(250, 249, 246, 0.45);
+      color: #FAF9F6;
+      text-shadow: 0 1px 12px rgba(28, 27, 25, 0.28);
+    }
 
-            .edge-indicator {
-                right: 8px;
-                gap: 7px;
-            }
+    .auth-visual__quote {
+      font-size: 0.95rem;
+      font-weight: 300;
+      max-width: 300px;
+      line-height: 1.45;
+    }
 
-            .edge-label {
-                font-size: 7px;
-            }
+    /* ============================================================
+       VIEW 2: WORKSPACE SHELL
+       ============================================================ */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-            .scroll-prompt {
-                padding: 8px;
-            }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: rgba(246, 244, 239, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
 
-            .footer-copy {
-                gap: 4px;
-                padding: 6px;
-                font-size: 9px;
-            }
+    .topbar__inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px clamp(20px, 4vw, 48px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
 
-            .footer-glyph {
-                width: 16px;
-                height: 16px;
-            }
-        }
+    .topbar__nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
 
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-            }
-        }
-    </style>
+    .topbar__user {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .user-pill {
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+    }
+
+    .workspace {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 44px clamp(20px, 4vw, 48px) 88px;
+      flex: 1;
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 40px;
+      align-items: end;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 44px;
+    }
+
+    .masthead__title {
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-top: 10px;
+    }
+
+    .masthead__meta {
+      margin-top: 14px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .masthead__figure {
+      height: 170px;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .masthead__figure img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 55%;
+      display: block;
+    }
+
+    /* Two-column editorial workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 360px) 1fr;
+      gap: clamp(36px, 5vw, 72px);
+      align-items: start;
+    }
+
+    .composer {
+      position: sticky;
+      top: 96px;
+      padding: 32px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .composer__title {
+      font-size: 1.25rem;
+      font-weight: 300;
+      margin: 8px 0 26px;
+    }
+
+    /* Task Index Column */
+    .index-toolbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .search-form .field {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    .index-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .task-list {
+      list-style: none;
+    }
+
+    .task-item {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 20px;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 220ms ease;
+      animation: fadeUp 280ms var(--ease) both;
+    }
+
+    .task-item__num {
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      padding-top: 4px;
+    }
+
+    .task-item__name {
+      font-size: 1.12rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .task-item__desc {
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-item__dates {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      min-width: 140px;
+    }
+
+    .deadline-tag {
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .deadline-tag--overdue {
+      border-color: var(--accent-warm);
+      color: var(--accent-warm);
+      background-color: #FAF4F1;
+    }
+
+    .created-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      padding: 72px 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .empty-state__title {
+      font-size: 1.25rem;
+      font-weight: 300;
+      color: var(--text-primary);
+      margin: 10px 0 6px;
+    }
+
+    .empty-state__copy {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* ============================================================
+       VIEW 3: ACCOUNT SETTINGS
+       ============================================================ */
+    .account-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: start;
+    }
+
+    .panel-box {
+      padding: 36px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .panel-box__heading {
+      font-size: 1.4rem;
+      font-weight: 300;
+      margin: 8px 0 8px;
+    }
+
+    .panel-box__copy {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+    }
+
+    .danger-box {
+      padding: 32px;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-canvas);
+    }
+
+    .danger-box__heading {
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--accent-warm);
+      margin: 8px 0 10px;
+    }
+
+    .danger-box__copy {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    /* ============================================================
+       CONFIRMATION MODAL (DELETE ACCOUNT)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(28, 27, 25, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+      animation: fadeUp 180ms ease both;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      padding: 36px;
+    }
+
+    .modal__title {
+      font-size: 1.35rem;
+      font-weight: 300;
+      margin: 10px 0 12px;
+    }
+
+    .modal__copy {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+    }
+
+    .modal__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 960px) {
+      .auth-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-visual {
+        order: -1;
+        height: 240px;
+        min-height: 240px;
+        border-left: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .masthead {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .workspace-grid,
+      .account-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .composer {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .field-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .topbar__inner {
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .task-item {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .task-item__dates {
+        text-align: left;
+        align-items: flex-start;
+      }
+
+      .composer,
+      .panel-box,
+      .danger-box,
+      .modal {
+        padding: 24px;
+      }
+    }
+  </style>
 </head>
 <body>
-    <canvas id="field" aria-hidden="true"></canvas>
 
+  <!-- ============================================================
+       AUTH VIEW (SPLIT-SCREEN)
+       ============================================================ -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-panel">
+      <header class="brand-mark">
+        <span class="brand-mark__name">Atelier</span>
+        <span class="brand-mark__sub">Task Index</span>
+      </header>
+
+      <div class="auth-form-wrap reveal">
+        <div id="auth-notice" class="notice hidden" role="status" aria-live="polite">
+          <span id="auth-notice-text"></span>
+          <button type="button" class="notice__close" data-close-notice="auth-notice">Dismiss</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="login-pane">
+          <p class="micro-label">Member Access</p>
+          <h1 class="auth-heading">Sign in to your index.</h1>
+          <p class="auth-subcopy">A quiet space for daily priorities, deadlines, and notes.</p>
+
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label for="login-email">Email Address</label>
+              <input id="login-email" type="email" autocomplete="email" placeholder="name@example.com" required />
+            </div>
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required />
+            </div>
+            <button id="login-submit" type="submit" class="btn btn--full">Sign In</button>
+          </form>
+
+          <div class="auth-switch">
+            <span>New to Atelier?</span>
+            <button type="button" id="show-signup-btn" class="btn--text">Create Account</button>
+          </div>
+        </div>
+
+        <!-- SIGNUP FORM -->
+        <div id="signup-pane" class="hidden">
+          <p class="micro-label">New Membership</p>
+          <h1 class="auth-heading">Create your workspace.</h1>
+          <p class="auth-subcopy">Minimal structure. Form follows clarity.</p>
+
+          <form id="signup-form" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="signup-first">First Name</label>
+                <input id="signup-first" type="text" autocomplete="given-name" placeholder="Altyn" />
+              </div>
+              <div class="field">
+                <label for="signup-last">Last Name</label>
+                <input id="signup-last" type="text" autocomplete="family-name" placeholder="Bek" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="signup-username">Username</label>
+              <input id="signup-username" type="text" autocomplete="username" placeholder="altyn" required />
+            </div>
+            <div class="field">
+              <label for="signup-email">Email Address</label>
+              <input id="signup-email" type="email" autocomplete="email" placeholder="altyn@example.com" required />
+            </div>
+            <div class="field">
+              <label for="signup-password">Password</label>
+              <input id="signup-password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+            </div>
+            <button id="signup-submit" type="submit" class="btn btn--full">Create Account</button>
+          </form>
+
+          <div class="auth-switch">
+            <span>Already have an account?</span>
+            <button type="button" id="show-login-btn" class="btn--text">Sign In</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="auth-footer">
+        <span>ImprovedTodoGo</span>
+        <span class="tabular">Copenhagen Edition</span>
+      </footer>
+    </div>
+
+    <aside class="auth-visual" aria-label="Minimalist Scandinavian workspace still life">
+      <img src="./assets/editorial-still.jpg" alt="Warm oak desk with linen notebook, matte black pen, and ceramic cup in soft morning light" />
+      <div class="auth-visual__caption">
+        <p class="auth-visual__quote">Removing the unnecessary to create space for calm, deliberate work.</p>
+        <span class="micro-label" style="color: #FAF9F6;">No. 01</span>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============================================================
+       MAIN WORKSPACE VIEW
+       ============================================================ -->
+  <section id="app-view" class="app-shell hidden">
     <header class="topbar">
-        <div>
-            <a class="brand" href="#" aria-label="boolean Sequence">
-                <span>boolean</span><strong>Sequence</strong>
-            </a>
-            <div class="brand-caption">
-                <span>NICEUNDERGROUND</span>
-                <span>GENERATIVE VISUALS</span>
-            </div>
+      <div class="topbar__inner">
+        <div class="brand-mark">
+          <span class="brand-mark__name">Atelier</span>
+          <span class="brand-mark__sub">Task Index</span>
         </div>
 
-        <div class="controls">
-            <div class="mode-controls" role="group" aria-label="Grid symbol mode">
-                <button type="button" data-mode="signs" aria-pressed="false">+/-</button>
-                <button type="button" data-mode="binary" aria-pressed="false">0/1</button>
-                <button type="button" data-mode="arrows" aria-pressed="true">&gt;/&lt;</button>
-            </div>
-            <button type="button" class="pause-button" aria-pressed="false">Ⅱ pause</button>
+        <nav class="topbar__nav" aria-label="Primary">
+          <button type="button" id="nav-tasks" class="btn--text is-active">Tasks</button>
+          <button type="button" id="nav-account" class="btn--text">Account</button>
+        </nav>
+
+        <div class="topbar__user">
+          <span id="topbar-username" class="user-pill"></span>
+          <button type="button" id="signout-btn" class="btn--text">Sign Out</button>
         </div>
+      </div>
     </header>
 
-    <aside class="callout-wrap">
-        <p class="callout">A modern yin and yang. Two values, nothing else.</p>
-        <span class="instruction">&gt; CLICK THE FIELD TO SEND A WAVE THROUGH IT</span>
-    </aside>
+    <main class="workspace">
+      <div id="app-notice" class="notice hidden" role="status" aria-live="polite">
+        <span id="app-notice-text"></span>
+        <button type="button" class="notice__close" data-close-notice="app-notice">Dismiss</button>
+      </div>
 
-    <main class="hero" aria-label="i am back">
-        <span class="hero-line">i am</span>
-        <span class="hero-line">back</span>
-    </main>
+      <!-- TASKS SECTION -->
+      <div id="tasks-section" class="reveal">
+        <header class="masthead">
+          <div>
+            <p class="micro-label">Daily Focus</p>
+            <h1 id="workspace-greeting" class="masthead__title">Today's Index</h1>
+            <div class="masthead__meta tabular">
+              <span id="task-count-label">0 entries</span>
+              <span id="today-date-label"></span>
+            </div>
+          </div>
+          <figure class="masthead__figure">
+            <img src="./assets/editorial-still.jpg" alt="Minimalist desk still life" />
+          </figure>
+        </header>
 
-    <aside class="edge-indicator" aria-label="Section 1 of 3">
-        <div class="progress-squares" aria-hidden="true">
-            <span></span><span></span><span></span>
+        <div class="workspace-grid">
+          <!-- LEFT: TASK COMPOSER -->
+          <section class="composer" aria-label="Create new task">
+            <p class="micro-label">New Entry</p>
+            <h2 class="composer__title">Add a task</h2>
+
+            <form id="create-task-form" novalidate>
+              <div class="field">
+                <label for="task-name">Title (Optional)</label>
+                <input id="task-name" type="text" placeholder="Leave blank for untitled" />
+                <span class="field__hint">Blank titles are numbered automatically.</span>
+              </div>
+
+              <div class="field">
+                <label for="task-desc">Description</label>
+                <textarea id="task-desc" placeholder="Write a concise note on what needs attention..." required></textarea>
+              </div>
+
+              <div class="field">
+                <label for="task-deadline">Deadline (Optional)</label>
+                <input id="task-deadline" type="datetime-local" class="tabular" />
+              </div>
+
+              <button id="create-task-submit" type="submit" class="btn btn--full">Add Entry</button>
+            </form>
+          </section>
+
+          <!-- RIGHT: TASK INDEX & EXACT-NAME SEARCH -->
+          <section aria-label="Task index">
+            <div class="index-toolbar">
+              <form id="search-task-form" class="search-form" novalidate>
+                <div class="field">
+                  <label for="search-task-name">Lookup by Exact Name</label>
+                  <input id="search-task-name" type="text" placeholder="Enter exact task name..." />
+                </div>
+                <button type="submit" class="btn btn--ghost" style="padding: 10px 18px;">Find</button>
+              </form>
+
+              <div class="index-actions">
+                <button type="button" id="clear-search-btn" class="btn--text hidden">Show All</button>
+                <button type="button" id="refresh-tasks-btn" class="btn--text">Refresh</button>
+              </div>
+            </div>
+
+            <div id="tasks-loading" class="empty-state hidden">
+              <p class="micro-label">Loading</p>
+              <p class="empty-state__copy">Retrieving your task index...</p>
+            </div>
+
+            <div id="tasks-empty" class="empty-state hidden">
+              <p class="micro-label">Quiet Desk</p>
+              <h3 class="empty-state__title">No entries yet.</h3>
+              <p class="empty-state__copy">Begin with a single note on the left.</p>
+            </div>
+
+            <ul id="task-list" class="task-list"></ul>
+          </section>
         </div>
-        <span class="edge-label">01 / 03</span>
-    </aside>
+      </div>
 
-    <footer class="bottombar">
-        <span class="scroll-prompt">scroll</span>
-        <span class="footer-copy">
-            contrasts that swap places,
-            <span class="footer-glyph">&gt;</span>
-            never merge
-            <span class="footer-glyph">&lt;</span>
-        </span>
-    </footer>
+      <!-- ACCOUNT SECTION -->
+      <div id="account-section" class="hidden reveal">
+        <header class="masthead" style="grid-template-columns: 1fr;">
+          <div>
+            <p class="micro-label">Account &amp; Profile</p>
+            <h1 class="masthead__title">Membership Settings</h1>
+            <div class="masthead__meta">
+              <span>Leave any field empty to preserve your current details.</span>
+            </div>
+          </div>
+        </header>
 
-    <script>
-        (() => {
-            const canvas = document.getElementById("field");
-            const context = canvas.getContext("2d");
-            const modeButtons = [...document.querySelectorAll("[data-mode]")];
-            const pauseButton = document.querySelector(".pause-button");
-            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-            const cellSize = 28;
-            const waves = [];
-            let width = 0;
-            let height = 0;
-            let pixelRatio = 1;
-            let elapsed = 0;
-            let previousFrame = 0;
-            let paused = reducedMotion.matches;
-            let mode = "arrows";
+        <div class="account-grid">
+          <section class="panel-box">
+            <p class="micro-label">Profile Details</p>
+            <h2 class="panel-box__heading">Update Information</h2>
+            <p class="panel-box__copy">Changes apply immediately to your workspace.</p>
 
-            function resize() {
-                width = window.innerWidth;
-                height = window.innerHeight;
-                pixelRatio = window.devicePixelRatio || 1;
-                canvas.width = Math.round(width * pixelRatio);
-                canvas.height = Math.round(height * pixelRatio);
-                context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            <form id="update-user-form" novalidate>
+              <div class="field-row">
+                <div class="field">
+                  <label for="update-first">First Name</label>
+                  <input id="update-first" type="text" />
+                </div>
+                <div class="field">
+                  <label for="update-last">Last Name</label>
+                  <input id="update-last" type="text" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="update-username">Username</label>
+                <input id="update-username" type="text" />
+              </div>
+              <div class="field">
+                <label for="update-email">Email Address</label>
+                <input id="update-email" type="email" />
+              </div>
+              <div class="field">
+                <label for="update-password">New Password (Optional)</label>
+                <input id="update-password" type="password" placeholder="Leave blank to keep current password" />
+                <span class="field__hint">Must be at least 8 characters and different from your current password.</span>
+              </div>
+              <button id="update-user-submit" type="submit" class="btn">Save Changes</button>
+            </form>
+          </section>
+
+          <aside class="danger-box">
+            <p class="micro-label">Permanent Action</p>
+            <h2 class="danger-box__heading">Delete Account</h2>
+            <p class="danger-box__copy">
+              Deleting your account permanently removes your profile and all associated tasks. This action cannot be undone.
+            </p>
+            <button type="button" id="open-delete-modal-btn" class="btn btn--danger">Delete Account</button>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============================================================
+       DELETE ACCOUNT CONFIRMATION MODAL
+       ============================================================ -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal">
+      <p class="micro-label">Confirmation Required</p>
+      <h2 id="delete-modal-title" class="modal__title">Delete your account?</h2>
+      <p class="modal__copy">
+        All tasks linked to <strong id="delete-modal-username"></strong> will be permanently removed.
+      </p>
+      <div class="modal__actions">
+        <button type="button" id="cancel-delete-btn" class="btn btn--ghost">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn--danger">Delete Forever</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const API_BASE =
+        window.location.origin &&
+        window.location.origin.startsWith("http") &&
+        window.location.port === "8082"
+          ? window.location.origin
+          : "http://localhost:8082";
+
+      const SESSION_KEY = "atelier_todo_session_v1";
+
+      const state = {
+        session: loadSession(),
+        tasks: [],
+        activeTab: "tasks",
+        isSearching: false,
+      };
+
+      // DOM refs
+      const els = {
+        authView: document.getElementById("auth-view"),
+        appView: document.getElementById("app-view"),
+        loginPane: document.getElementById("login-pane"),
+        signupPane: document.getElementById("signup-pane"),
+        loginForm: document.getElementById("login-form"),
+        signupForm: document.getElementById("signup-form"),
+        loginSubmit: document.getElementById("login-submit"),
+        signupSubmit: document.getElementById("signup-submit"),
+        showSignupBtn: document.getElementById("show-signup-btn"),
+        showLoginBtn: document.getElementById("show-login-btn"),
+
+        navTasks: document.getElementById("nav-tasks"),
+        navAccount: document.getElementById("nav-account"),
+        topbarUsername: document.getElementById("topbar-username"),
+        signoutBtn: document.getElementById("signout-btn"),
+
+        tasksSection: document.getElementById("tasks-section"),
+        accountSection: document.getElementById("account-section"),
+        workspaceGreeting: document.getElementById("workspace-greeting"),
+        taskCountLabel: document.getElementById("task-count-label"),
+        todayDateLabel: document.getElementById("today-date-label"),
+
+        createTaskForm: document.getElementById("create-task-form"),
+        createTaskSubmit: document.getElementById("create-task-submit"),
+        searchTaskForm: document.getElementById("search-task-form"),
+        searchTaskInput: document.getElementById("search-task-name"),
+        clearSearchBtn: document.getElementById("clear-search-btn"),
+        refreshTasksBtn: document.getElementById("refresh-tasks-btn"),
+        tasksLoading: document.getElementById("tasks-loading"),
+        tasksEmpty: document.getElementById("tasks-empty"),
+        taskList: document.getElementById("task-list"),
+
+        updateUserForm: document.getElementById("update-user-form"),
+        updateUserSubmit: document.getElementById("update-user-submit"),
+        openDeleteModalBtn: document.getElementById("open-delete-modal-btn"),
+        deleteModal: document.getElementById("delete-modal"),
+        deleteModalUsername: document.getElementById("delete-modal-username"),
+        cancelDeleteBtn: document.getElementById("cancel-delete-btn"),
+        confirmDeleteBtn: document.getElementById("confirm-delete-btn"),
+      };
+
+      /* ---------- Session helpers ---------- */
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.token || !parsed.username) return null;
+          return parsed;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveSession(session) {
+        state.session = session;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      }
+
+      function clearSession() {
+        state.session = null;
+        state.tasks = [];
+        state.isSearching = false;
+        localStorage.removeItem(SESSION_KEY);
+      }
+
+      /* ---------- Notices ---------- */
+      function showNotice(targetId, message, type = "info") {
+        const box = document.getElementById(targetId);
+        const text = document.getElementById(`${targetId}-text`);
+        if (!box || !text) return;
+        box.className = `notice${type === "error" ? " notice--error" : type === "success" ? " notice--success" : ""}`;
+        text.textContent = message;
+      }
+
+      function hideNotice(targetId) {
+        const box = document.getElementById(targetId);
+        if (box) box.classList.add("hidden");
+      }
+
+      document.querySelectorAll("[data-close-notice]").forEach((btn) => {
+        btn.addEventListener("click", () => hideNotice(btn.dataset.closeNotice));
+      });
+
+      /* ---------- Safe formatting ---------- */
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      /* ---------- API Client ---------- */
+      async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
+        const headers = {};
+        if (body !== undefined) {
+          headers["Content-Type"] = "application/json";
+        }
+        if (auth && state.session?.token) {
+          headers["Authorization"] = `Bearer ${state.session.token}`;
+        }
+
+        let res;
+        try {
+          res = await fetch(`${API_BASE}${path}`, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+          });
+        } catch {
+          throw { status: 0, message: "Unable to reach the server at " + API_BASE };
+        }
+
+        if (res.status === 204) {
+          return { status: 204, comment: "", data: null };
+        }
+
+        let json = null;
+        try {
+          json = await res.json();
+        } catch {
+          json = null;
+        }
+
+        const comment = json?.comment || res.statusText || "Request failed";
+
+        if (res.status === 401 && auth) {
+          clearSession();
+          renderRoot();
+          showNotice("auth-notice", comment || "Session expired. Please sign in again.", "error");
+          throw { status: 401, message: comment, handled: true };
+        }
+
+        if (!res.ok) {
+          throw { status: res.status, message: comment };
+        }
+
+        return { status: res.status, comment, data: json?.data ?? null };
+      }
+
+      /* ---------- Rendering ---------- */
+      function renderRoot() {
+        if (!state.session) {
+          els.authView.classList.remove("hidden");
+          els.appView.classList.add("hidden");
+          return;
+        }
+
+        els.authView.classList.add("hidden");
+        els.appView.classList.remove("hidden");
+
+        const displayFirst = state.session.first_name?.trim() || state.session.username;
+        els.workspaceGreeting.textContent = `Today's Index — ${displayFirst}`;
+        els.topbarUsername.textContent = `@${state.session.username}`;
+        els.todayDateLabel.textContent = new Date().toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        });
+
+        populateAccountForm();
+        renderTab();
+      }
+
+      function renderTab() {
+        const isTasks = state.activeTab === "tasks";
+        els.tasksSection.classList.toggle("hidden", !isTasks);
+        els.accountSection.classList.toggle("hidden", isTasks);
+        els.navTasks.classList.toggle("is-active", isTasks);
+        els.navAccount.classList.toggle("is-active", !isTasks);
+      }
+
+      function populateAccountForm() {
+        if (!state.session) return;
+        document.getElementById("update-first").value = state.session.first_name || "";
+        document.getElementById("update-last").value = state.session.last_name || "";
+        document.getElementById("update-username").value = state.session.username || "";
+        document.getElementById("update-email").value = state.session.email || "";
+        document.getElementById("update-password").value = "";
+      }
+
+      function renderTasks(tasks) {
+        els.tasksLoading.classList.add("hidden");
+        const count = tasks.length;
+        els.taskCountLabel.textContent = state.isSearching
+          ? `${count} matching ${count === 1 ? "entry" : "entries"}`
+          : `${count} ${count === 1 ? "entry" : "entries"}`;
+
+        if (count === 0) {
+          els.taskList.innerHTML = "";
+          els.tasksEmpty.classList.remove("hidden");
+          return;
+        }
+
+        els.tasksEmpty.classList.add("hidden");
+        const now = Date.now();
+
+        els.taskList.innerHTML = tasks
+          .map((task, idx) => {
+            const num = String(idx + 1).padStart(2, "0");
+            const hasDeadline = Boolean(task.deadline);
+            const isOverdue = hasDeadline && new Date(task.deadline).getTime() < now;
+            const deadlineHtml = hasDeadline
+              ? `<span class="deadline-tag tabular${isOverdue ? " deadline-tag--overdue" : ""}">Due ${escapeHtml(formatDateTime(task.deadline))}</span>`
+              : `<span class="created-meta">No deadline</span>`;
+
+            return `
+              <li class="task-item">
+                <span class="task-item__num tabular">${num}</span>
+                <div>
+                  <h3 class="task-item__name">${escapeHtml(task.task_name)}</h3>
+                  <p class="task-item__desc">${escapeHtml(task.task_desc)}</p>
+                </div>
+                <div class="task-item__dates">
+                  ${deadlineHtml}
+                  <span class="created-meta tabular">Added ${escapeHtml(formatDate(task.created_at))}</span>
+                </div>
+              </li>
+            `;
+          })
+          .join("");
+      }
+
+      /* ---------- Data Actions ---------- */
+      async function fetchAllTasks() {
+        if (!state.session) return;
+        state.isSearching = false;
+        els.clearSearchBtn.classList.add("hidden");
+        els.searchTaskInput.value = "";
+        els.tasksEmpty.classList.add("hidden");
+        els.taskList.innerHTML = "";
+        els.tasksLoading.classList.remove("hidden");
+
+        try {
+          const usernameParam = encodeURIComponent(state.session.username);
+          const res = await apiRequest(`/api/todo?username=${usernameParam}`, { auth: true });
+          state.tasks = Array.isArray(res.data) ? res.data : [];
+          renderTasks(state.tasks);
+        } catch (err) {
+          els.tasksLoading.classList.add("hidden");
+          if (!err.handled) {
+            showNotice("app-notice", err.message, "error");
+          }
+        }
+      }
+
+      /* ---------- Auth Events ---------- */
+      els.showSignupBtn.addEventListener("click", () => {
+        hideNotice("auth-notice");
+        els.loginPane.classList.add("hidden");
+        els.signupPane.classList.remove("hidden");
+      });
+
+      els.showLoginBtn.addEventListener("click", () => {
+        hideNotice("auth-notice");
+        els.signupPane.classList.add("hidden");
+        els.loginPane.classList.remove("hidden");
+      });
+
+      els.loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideNotice("auth-notice");
+
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value;
+
+        if (!email.includes("@")) {
+          showNotice("auth-notice", "Please enter a valid email address.", "error");
+          return;
+        }
+        if (password.trim().length < 8) {
+          showNotice("auth-notice", "Password must be at least 8 characters.", "error");
+          return;
+        }
+
+        els.loginSubmit.disabled = true;
+        els.loginSubmit.textContent = "Signing In...";
+
+        try {
+          const res = await apiRequest("/api/login", {
+            method: "POST",
+            body: { email, password },
+          });
+          saveSession(res.data);
+          els.loginForm.reset();
+          state.activeTab = "tasks";
+          renderRoot();
+          await fetchAllTasks();
+        } catch (err) {
+          showNotice("auth-notice", err.message, "error");
+        } finally {
+          els.loginSubmit.disabled = false;
+          els.loginSubmit.textContent = "Sign In";
+        }
+      });
+
+      els.signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideNotice("auth-notice");
+
+        const payload = {
+          first_name: document.getElementById("signup-first").value.trim(),
+          last_name: document.getElementById("signup-last").value.trim(),
+          username: document.getElementById("signup-username").value.trim(),
+          email: document.getElementById("signup-email").value.trim(),
+          password: document.getElementById("signup-password").value,
+        };
+
+        if (!payload.username || !payload.email) {
+          showNotice("auth-notice", "Username and email are required.", "error");
+          return;
+        }
+        if (payload.password.trim().length < 8) {
+          showNotice("auth-notice", "Password must be at least 8 characters.", "error");
+          return;
+        }
+
+        els.signupSubmit.disabled = true;
+        els.signupSubmit.textContent = "Creating...";
+
+        try {
+          const res = await apiRequest("/api/user", {
+            method: "POST",
+            body: payload,
+          });
+          els.signupForm.reset();
+          document.getElementById("login-email").value = payload.email;
+          els.signupPane.classList.add("hidden");
+          els.loginPane.classList.remove("hidden");
+          showNotice("auth-notice", `${res.comment || "Account created."} Please sign in.`, "success");
+        } catch (err) {
+          showNotice("auth-notice", err.message, "error");
+        } finally {
+          els.signupSubmit.disabled = false;
+          els.signupSubmit.textContent = "Create Account";
+        }
+      });
+
+      /* ---------- Navigation & Sign Out ---------- */
+      els.navTasks.addEventListener("click", () => {
+        hideNotice("app-notice");
+        state.activeTab = "tasks";
+        renderTab();
+      });
+
+      els.navAccount.addEventListener("click", () => {
+        hideNotice("app-notice");
+        state.activeTab = "account";
+        populateAccountForm();
+        renderTab();
+      });
+
+      els.signoutBtn.addEventListener("click", () => {
+        clearSession();
+        hideNotice("app-notice");
+        renderRoot();
+        showNotice("auth-notice", "You have signed out.", "info");
+      });
+
+      /* ---------- Todo Events ---------- */
+      els.createTaskForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideNotice("app-notice");
+
+        const taskName = document.getElementById("task-name").value.trim();
+        const taskDesc = document.getElementById("task-desc").value.trim();
+        const deadlineRaw = document.getElementById("task-deadline").value;
+
+        if (!taskDesc) {
+          showNotice("app-notice", "Task description is required.", "error");
+          return;
+        }
+
+        const payload = {
+          task_name: taskName,
+          task_desc: taskDesc,
+        };
+
+        if (deadlineRaw) {
+          const iso = new Date(deadlineRaw).toISOString();
+          if (!Number.isNaN(new Date(iso).getTime())) {
+            payload.deadline = iso;
+          }
+        }
+
+        els.createTaskSubmit.disabled = true;
+        els.createTaskSubmit.textContent = "Saving...";
+
+        try {
+          const res = await apiRequest("/api/todo", {
+            method: "POST",
+            body: payload,
+            auth: true,
+          });
+          els.createTaskForm.reset();
+          showNotice("app-notice", res.comment || "Task created.", "success");
+          await fetchAllTasks();
+        } catch (err) {
+          if (!err.handled) {
+            showNotice("app-notice", err.message, "error");
+          }
+        } finally {
+          els.createTaskSubmit.disabled = false;
+          els.createTaskSubmit.textContent = "Add Entry";
+        }
+      });
+
+      els.searchTaskForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideNotice("app-notice");
+
+        const name = els.searchTaskInput.value.trim();
+        if (!name) {
+          await fetchAllTasks();
+          return;
+        }
+
+        state.isSearching = true;
+        els.clearSearchBtn.classList.remove("hidden");
+        els.tasksEmpty.classList.add("hidden");
+        els.taskList.innerHTML = "";
+        els.tasksLoading.classList.remove("hidden");
+
+        try {
+          const res = await apiRequest(`/api/todo/${encodeURIComponent(name)}`, { auth: true });
+          const results = res.data ? [res.data] : [];
+          renderTasks(results);
+        } catch (err) {
+          els.tasksLoading.classList.add("hidden");
+          if (!err.handled) {
+            if (err.status === 404) {
+              renderTasks([]);
             }
+            showNotice("app-notice", err.message, "error");
+          }
+        }
+      });
 
-            function stateAt(x, y, time) {
-                const noise =
-                    Math.sin(x * 0.018 + Math.sin(y * 0.012 + time * 0.22) * 1.8) +
-                    Math.cos(y * 0.019 - time * 0.18 + Math.sin(x * 0.01) * 1.5) +
-                    Math.sin((x + y) * 0.009 + time * 0.12);
-                let state = noise > 0;
+      els.clearSearchBtn.addEventListener("click", () => {
+        hideNotice("app-notice");
+        fetchAllTasks();
+      });
 
-                for (const wave of waves) {
-                    const distance = Math.hypot(x - wave.x, y - wave.y);
-                    const radius = (time - wave.startedAt) * 260;
-                    if (Math.abs(distance - radius) < 34) {
-                        state = !state;
-                    }
-                }
-                return state;
-            }
+      els.refreshTasksBtn.addEventListener("click", () => {
+        hideNotice("app-notice");
+        fetchAllTasks();
+      });
 
-            function draw(time) {
-                const columns = Math.ceil(width / cellSize);
-                const rows = Math.ceil(height / cellSize);
-                const symbols = mode === "signs"
-                    ? ["-", "+"]
-                    : mode === "binary"
-                        ? ["0", "1"]
-                        : ["<", ">"];
+      /* ---------- Account Update & Delete ---------- */
+      els.updateUserForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideNotice("app-notice");
 
-                context.clearRect(0, 0, width, height);
-                context.textAlign = "center";
-                context.textBaseline = "middle";
-                context.font = "12px SFMono-Regular, Consolas, monospace";
+        const payload = {
+          first_name: document.getElementById("update-first").value.trim(),
+          last_name: document.getElementById("update-last").value.trim(),
+          username: document.getElementById("update-username").value.trim(),
+          email: document.getElementById("update-email").value.trim(),
+          password: document.getElementById("update-password").value,
+        };
 
-                for (let row = 0; row < rows; row++) {
-                    for (let column = 0; column < columns; column++) {
-                        const x = column * cellSize;
-                        const y = row * cellSize;
-                        const state = stateAt(x + cellSize / 2, y + cellSize / 2, time);
-                        context.fillStyle = state ? "#0018F9" : "#FFFFFF";
-                        context.fillRect(x, y, cellSize, cellSize);
-                        context.fillStyle = state ? "#FFFFFF" : "#0018F9";
-                        context.fillText(symbols[Number(state)], x + cellSize / 2, y + cellSize / 2);
-                    }
-                }
-            }
+        if (payload.password.trim() !== "" && payload.password.trim().length < 8) {
+          showNotice("app-notice", "New password must be at least 8 characters.", "error");
+          return;
+        }
 
-            function frame(timestamp) {
-                const delta = previousFrame === 0 ? 0 : (timestamp - previousFrame) / 1000;
-                previousFrame = timestamp;
-                if (!paused) {
-                    elapsed += delta;
-                    for (let index = waves.length - 1; index >= 0; index--) {
-                        if (elapsed - waves[index].startedAt > 8) {
-                            waves.splice(index, 1);
-                        }
-                    }
-                }
-                draw(elapsed);
-                window.requestAnimationFrame(frame);
-            }
+        els.updateUserSubmit.disabled = true;
+        els.updateUserSubmit.textContent = "Saving...";
 
-            modeButtons.forEach((button) => {
-                button.addEventListener("click", () => {
-                    mode = button.dataset.mode;
-                    modeButtons.forEach((item) => {
-                        item.setAttribute("aria-pressed", String(item === button));
-                    });
-                });
-            });
+        try {
+          const currentUsername = encodeURIComponent(state.session.username);
+          await apiRequest(`/api/user?username=${currentUsername}`, {
+            method: "PUT",
+            body: payload,
+            auth: true,
+          });
 
-            pauseButton.addEventListener("click", () => {
-                paused = !paused;
-                pauseButton.setAttribute("aria-pressed", String(paused));
-                pauseButton.textContent = paused ? "▶ play" : "Ⅱ pause";
-            });
+          saveSession({
+            ...state.session,
+            first_name: payload.first_name || state.session.first_name,
+            last_name: payload.last_name || state.session.last_name,
+            username: payload.username || state.session.username,
+            email: payload.email || state.session.email,
+          });
 
-            document.addEventListener("click", (event) => {
-                if (event.target.closest("button, a")) {
-                    return;
-                }
-                waves.push({
-                    x: event.clientX,
-                    y: event.clientY,
-                    startedAt: elapsed,
-                });
-            });
+          document.getElementById("update-password").value = "";
+          renderRoot();
+          showNotice("app-notice", "Account details updated.", "success");
+        } catch (err) {
+          if (!err.handled) {
+            showNotice("app-notice", err.message, "error");
+          }
+        } finally {
+          els.updateUserSubmit.disabled = false;
+          els.updateUserSubmit.textContent = "Save Changes";
+        }
+      });
 
-            window.addEventListener("resize", resize);
-            resize();
-            pauseButton.setAttribute("aria-pressed", String(paused));
-            pauseButton.textContent = paused ? "▶ play" : "Ⅱ pause";
-            window.requestAnimationFrame(frame);
-        })();
-    </script>
+      els.openDeleteModalBtn.addEventListener("click", () => {
+        els.deleteModalUsername.textContent = `@${state.session.username}`;
+        els.deleteModal.classList.remove("hidden");
+      });
+
+      els.cancelDeleteBtn.addEventListener("click", () => {
+        els.deleteModal.classList.add("hidden");
+      });
+
+      els.deleteModal.addEventListener("click", (e) => {
+        if (e.target === els.deleteModal) {
+          els.deleteModal.classList.add("hidden");
+        }
+      });
+
+      els.confirmDeleteBtn.addEventListener("click", async () => {
+        els.confirmDeleteBtn.disabled = true;
+        els.confirmDeleteBtn.textContent = "Deleting...";
+
+        try {
+          const currentUsername = encodeURIComponent(state.session.username);
+          await apiRequest(`/api/user?username=${currentUsername}`, {
+            method: "DELETE",
+            auth: true,
+          });
+          els.deleteModal.classList.add("hidden");
+          clearSession();
+          renderRoot();
+          showNotice("auth-notice", "Your account has been permanently deleted.", "info");
+        } catch (err) {
+          els.deleteModal.classList.add("hidden");
+          if (!err.handled) {
+            showNotice("app-notice", err.message, "error");
+          }
+        } finally {
+          els.confirmDeleteBtn.disabled = false;
+          els.confirmDeleteBtn.textContent = "Delete Forever";
+        }
+      });
+
+      /* ---------- Bootstrap ---------- */
+      renderRoot();
+      if (state.session) {
+        fetchAllTasks();
+      }
+    })();
+  </script>
 </body>
 </html>

@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -160,6 +161,84 @@ func GetTodoByName(cfg *api.ApiConfig) http.Handler {
 
 func UpdateTaskHandler(cfg *api.ApiConfig) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// validate the user
+		id, err := ValidateRequest(r.Header, cfg.SecretKey)
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusUnauthorized, fmt.Sprintf("%v", err))
+			return
+		}
 
+		req := &TaskRequestToUpdate{}
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			utils.JsonResponseError(w, http.StatusBadRequest, "Could not decode the request")
+			return
+		}
+
+		if req.ID == uuid.Nil {
+			utils.JsonResponseError(w, http.StatusBadRequest, "Task ID is required")
+			return
+		}
+
+		// get the task
+		ctx := r.Context()
+		task, err := cfg.Db.GetTaskById(ctx, req.ID)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				utils.JsonResponseError(w, http.StatusNotFound, "Task not found")
+				return
+			}
+			utils.JsonResponseError(w, http.StatusInternalServerError, "Could not fetch task")
+			return
+		}
+
+		if task.UserID != id {
+			utils.JsonResponseError(w, http.StatusForbidden, "Not allowed to update this task")
+			return
+		}
+
+		taskName := strings.TrimSpace(req.TaskName)
+		if taskName == "" {
+			taskName = task.TaskName
+		} else if taskName != task.TaskName {
+			ok, err := cfg.Db.FindTaskByName(ctx, database.FindTaskByNameParams{
+				UserID:   id,
+				TaskName: taskName,
+			})
+			if err != nil {
+				utils.JsonResponseError(w, http.StatusInternalServerError, "Could not fetch data")
+				return
+			}
+			if ok {
+				utils.JsonResponseError(w, http.StatusConflict, "The name already exists")
+				return
+			}
+		}
+
+		desc := strings.TrimSpace(req.TaskDesc)
+		if desc == "" {
+			desc = task.TaskDesc
+		}
+
+		deadline := task.Deadline
+		if !req.Deadline.IsZero() {
+			deadline = sql.NullTime{
+				Time:  req.Deadline,
+				Valid: true,
+			}
+		}
+
+		updatedTask, err := cfg.Db.UpdateTask(ctx, database.UpdateTaskParams{
+			TaskName: taskName,
+			TaskDesc: desc,
+			Deadline: deadline,
+			ID:       task.ID,
+			UserID:   id,
+		})
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusInternalServerError, "Could not update task")
+			return
+		}
+
+		utils.JsonResponse(w, http.StatusOK, "Task was updated successfully", taskToResponse(updatedTask))
 	})
 }

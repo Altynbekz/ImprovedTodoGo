@@ -1,0 +1,102 @@
+{{define "auth_page"}}
+<section class="auth-shell">
+  <div class="auth-panel">
+    <header class="brand-mark">
+      <span class="brand-mark__name">Atelier</span>
+      <span class="brand-mark__sub">Task Index</span>
+    </header>
+
+    <div class="auth-form-wrap reveal">
+      <div id="notice-slot">
+        {{if .Notice}}{{template "notice" .Notice}}{{end}}
+      </div>
+      <div id="auth-card">
+        {{template "login_form" .}}
+      </div>
+    </div>
+
+    <footer class="auth-footer">
+      <span>ImprovedTodoGo</span>
+      <span class="tabular">Go + HTMX</span>
+    </footer>
+  </div>
+
+  <aside class="auth-visual" aria-label="Minimalist Scandinavian workspace still life">
+    <img src="/assets/editorial-still.jpg" alt="Warm oak desk with linen notebook, matte black pen, and ceramic cup in soft morning light" />
+    <div class="auth-visual__caption">
+      <p class="auth-visual__quote">Removing the unnecessary to create space for calm, deliberate work.</p>
+      <span class="micro-label" style="color: #FAF9F6;">No. 01</span>
+    </div>
+  </aside>
+</section>
+{{end}}
+
+{{define "login_form"}}
+<div class="reveal">
+  <p class="micro-label">Member Access</p>
+  <h1 class="auth-heading">Sign in to your index.</h1>
+  <p class="auth-subcopy">A quiet space for daily priorities, deadlines, and notes.</p>
+
+  <form hx-post="/ui/login" hx-target="#notice-slot" hx-swap="innerHTML" hx-indicator="#login-spinner">
+    <div class="field">
+      <label for="login-email">Email Address</label>
+      <input id="login-email" name="email" type="email" value="{{.PrefillEmail}}" autocomplete="email" placeholder="name@example.com" required />
+    </div>
+    <div class="field">
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required />
+    </div>
+    <button type="submit" class="btn btn--full">
+      Sign In
+      <span id="login-spinner" class="htmx-indicator">...</span>
+    </button>
+  </form>
+
+  <div class="auth-switch">
+    <span>New to Atelier?</span>
+    <button type="button" class="btn--text" hx-get="/ui/auth/signup" hx-target="#auth-card" hx-swap="innerHTML">Create Account</button>
+  </div>
+</div>
+{{end}}
+
+{{define "signup_form"}}
+<div class="reveal">
+  <p class="micro-label">New Membership</p>
+  <h1 class="auth-heading">Create your workspace.</h1>
+  <p class="auth-subcopy">Minimal structure. Form follows clarity.</p>
+
+  <form hx-post="/ui/signup" hx-target="#auth-card" hx-swap="innerHTML" hx-indicator="#signup-spinner">
+    <div class="field-row">
+      <div class="field">
+        <label for="signup-first">First Name</label>
+        <input id="signup-first" name="first_name" type="text" autocomplete="given-name" placeholder="Altyn" />
+      </div>
+      <div class="field">
+        <label for="signup-last">Last Name</label>
+        <input id="signup-last" name="last_name" type="text" autocomplete="family-name" placeholder="Bek" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="signup-username">Username</label>
+      <input id="signup-username" name="username" type="text" autocomplete="username" placeholder="altyn" required />
+    </div>
+    <div class="field">
+      <label for="signup-email">Email Address</label>
+      <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="altyn@example.com" required />
+    </div>
+    <div class="field">
+      <label for="signup-password">Password</label>
+      <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+    </div>
+    <button type="submit" class="btn btn--full">
+      Create Account
+      <span id="signup-spinner" class="htmx-indicator">...</span>
+    </button>
+  </form>
+
+  <div class="auth-switch">
+    <span>Already have an account?</span>
+    <button type="button" class="btn--text" hx-get="/ui/auth/login" hx-target="#auth-card" hx-swap="innerHTML">Sign In</button>
+  </div>
+</div>
+{{end}}

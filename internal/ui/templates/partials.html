@@ -1,0 +1,172 @@
+{{define "notice"}}
+<div class="notice{{if eq .Type "error"}} notice--error{{else if eq .Type "success"}} notice--success{{end}}" role="status" aria-live="polite">
+  <span>{{.Message}}</span>
+  <button type="button" class="notice__close" onclick="this.parentElement.remove()">Dismiss</button>
+</div>
+{{end}}
+
+{{define "notice_oob"}}
+<div id="notice-slot" hx-swap-oob="innerHTML">
+  {{if .Message}}{{template "notice" .}}{{end}}
+</div>
+{{end}}
+
+{{define "task_list"}}
+{{if eq (len .Tasks) 0}}
+  <div class="empty-state">
+    <p class="micro-label">Quiet Desk</p>
+    <h3 class="empty-state__title">{{if .IsSearch}}No matching task found.{{else}}No entries yet.{{end}}</h3>
+    <p class="empty-state__copy">{{if .IsSearch}}Try another exact title or click Show All.{{else}}Begin with a single note on the left.{{end}}</p>
+  </div>
+{{else}}
+  <ul class="task-list">
+    {{range $i, $t := .Tasks}}
+      {{template "task_item" $t}}
+    {{end}}
+  </ul>
+{{end}}
+{{if .OOBCount}}
+  <span id="task-count-label" hx-swap-oob="true">{{len .Tasks}} {{if eq (len .Tasks) 1}}entry{{else}}entries{{end}}</span>
+{{end}}
+{{if .Notice}}
+  {{template "notice_oob" .Notice}}
+{{end}}
+{{end}}
+
+{{define "task_item"}}
+<li id="task-{{.ID}}" class="task-item">
+  <span class="task-item__num tabular">{{.IndexLabel}}</span>
+  <div>
+    <h3 class="task-item__name">{{.TaskName}}</h3>
+    <p class="task-item__desc">{{.TaskDesc}}</p>
+  </div>
+  <div class="task-item__side">
+    {{if .HasDeadline}}
+      <span class="deadline-tag tabular{{if .IsOverdue}} deadline-tag--overdue{{end}}">Due {{.DeadlineFormatted}}</span>
+    {{else}}
+      <span class="created-meta">No deadline</span>
+    {{end}}
+    <span class="created-meta tabular">Added {{.CreatedFormatted}}</span>
+    <button type="button" class="btn--text"
+      hx-get="/ui/tasks/{{.ID}}/edit"
+      hx-target="#task-{{.ID}}"
+      hx-swap="outerHTML">Edit</button>
+  </div>
+</li>
+{{if .Notice}}
+  {{template "notice_oob" .Notice}}
+{{end}}
+{{end}}
+
+{{define "task_edit_form"}}
+<li id="task-{{.ID}}" style="list-style: none;">
+  <div class="task-edit-box">
+    <p class="micro-label" style="margin-bottom: 16px;">Edit Entry</p>
+    <form hx-put="/ui/tasks/{{.ID}}" hx-target="#task-{{.ID}}" hx-swap="outerHTML">
+      <div class="field">
+        <label for="edit-name-{{.ID}}">Title</label>
+        <input id="edit-name-{{.ID}}" name="task_name" type="text" value="{{.TaskName}}" />
+      </div>
+      <div class="field">
+        <label for="edit-desc-{{.ID}}">Description</label>
+        <textarea id="edit-desc-{{.ID}}" name="task_desc">{{.TaskDesc}}</textarea>
+      </div>
+      <div class="field">
+        <label for="edit-deadline-{{.ID}}">Deadline (Optional)</label>
+        <input id="edit-deadline-{{.ID}}" name="deadline" type="datetime-local" value="{{.DeadlineInput}}" class="tabular" />
+      </div>
+      <div class="task-edit-actions">
+        <button type="button" class="btn btn--ghost btn--sm"
+          hx-get="/ui/tasks/{{.ID}}"
+          hx-target="#task-{{.ID}}"
+          hx-swap="outerHTML">Cancel</button>
+        <button type="submit" class="btn btn--sm">Save</button>
+      </div>
+    </form>
+  </div>
+</li>
+{{end}}
+
+{{define "account_section"}}
+<div class="reveal">
+  <header class="masthead" style="grid-template-columns: 1fr;">
+    <div>
+      <p class="micro-label">Account &amp; Profile</p>
+      <h1 class="masthead__title">Membership Settings</h1>
+      <div class="masthead__meta">
+        <span>Leave any field empty to preserve your current details.</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="account-grid">
+    <section class="panel-box">
+      <p class="micro-label">Profile Details</p>
+      <h2 class="panel-box__heading">Update Information</h2>
+      <p class="panel-box__copy">Changes apply immediately to your workspace.</p>
+
+      <form hx-put="/ui/account" hx-target="#main-content" hx-swap="innerHTML">
+        <div class="field-row">
+          <div class="field">
+            <label for="acc-first">First Name</label>
+            <input id="acc-first" name="first_name" type="text" value="{{.User.FirstName}}" />
+          </div>
+          <div class="field">
+            <label for="acc-last">Last Name</label>
+            <input id="acc-last" name="last_name" type="text" value="{{.User.LastName}}" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="acc-username">Username</label>
+          <input id="acc-username" name="username" type="text" value="{{.User.Useraname}}" />
+        </div>
+        <div class="field">
+          <label for="acc-email">Email Address</label>
+          <input id="acc-email" name="email" type="email" value="{{.User.Email}}" />
+        </div>
+        <div class="field">
+          <label for="acc-password">New Password (Optional)</label>
+          <input id="acc-password" name="password" type="password" placeholder="Leave blank to keep current password" />
+          <span class="field__hint">Must be at least 8 characters and different from your current password.</span>
+        </div>
+        <button type="submit" class="btn">Save Changes</button>
+      </form>
+    </section>
+
+    <aside class="danger-box">
+      <p class="micro-label">Permanent Action</p>
+      <h2 class="danger-box__heading">Delete Account</h2>
+      <p class="danger-box__copy">
+        Deleting your account permanently removes your profile and all associated tasks. This action cannot be undone.
+      </p>
+      <button type="button" class="btn btn--danger"
+        hx-get="/ui/account/delete-modal"
+        hx-target="#modal-slot"
+        hx-swap="innerHTML">Delete Account</button>
+    </aside>
+  </div>
+</div>
+{{if .OOBUsername}}
+  <span id="topbar-username" class="user-pill" hx-swap-oob="true">@{{.User.Useraname}}</span>
+{{end}}
+{{if .Notice}}
+  {{template "notice_oob" .Notice}}
+{{end}}
+{{end}}
+
+{{define "delete_modal"}}
+<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title"
+     onclick="if(event.target===this) document.getElementById('modal-slot').innerHTML=''">
+  <div class="modal">
+    <p class="micro-label">Confirmation Required</p>
+    <h2 id="delete-modal-title" class="modal__title">Delete your account?</h2>
+    <p class="modal__copy">
+      All tasks linked to <strong>@{{.User.Useraname}}</strong> will be permanently removed.
+    </p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" onclick="document.getElementById('modal-slot').innerHTML=''">Cancel</button>
+      <button type="button" class="btn btn--danger" hx-delete="/ui/account">Delete Forever</button>
+    </div>
+  </div>
+</div>
+{{end}}

@@ -14,6 +14,13 @@ type TaskRequest struct {
 	Deadline time.Time `json:"deadline"`
 }
 
+type TaskRequestToUpdate struct {
+	ID       uuid.UUID `json:"id"`
+	TaskName string    `json:"task_name"`
+	TaskDesc string    `json:"task_desc"`
+	Deadline time.Time `json:"deadline"`
+}
+
 type TaskResponse struct {
 	ID        uuid.UUID  `json:"id"`
 	CreatedAt time.Time  `json:"created_at"`

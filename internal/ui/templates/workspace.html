@@ -1,0 +1,107 @@
+{{define "workspace_page"}}
+<section class="app-shell">
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand-mark">
+        <span class="brand-mark__name">Atelier</span>
+        <span class="brand-mark__sub">Task Index</span>
+      </div>
+
+      <nav class="topbar__nav" aria-label="Primary">
+        <button type="button" id="nav-tasks" class="btn--text is-active"
+          hx-get="/ui/workspace/tasks" hx-target="#main-content" hx-swap="innerHTML">Tasks</button>
+        <button type="button" id="nav-account" class="btn--text"
+          hx-get="/ui/account" hx-target="#main-content" hx-swap="innerHTML">Account</button>
+      </nav>
+
+      <div class="topbar__user">
+        <span id="topbar-username" class="user-pill">@{{.User.Useraname}}</span>
+        <button type="button" class="btn--text" hx-post="/ui/logout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div id="notice-slot">
+      {{if .Notice}}{{template "notice" .Notice}}{{end}}
+    </div>
+
+    <div id="main-content">
+      {{template "tasks_view" .}}
+    </div>
+  </main>
+</section>
+{{end}}
+
+{{define "tasks_view"}}
+<div class="reveal">
+  <header class="masthead">
+    <div>
+      <p class="micro-label">Daily Focus</p>
+      <h1 class="masthead__title">Today's Index — {{if .User.FirstName}}{{.User.FirstName}}{{else}}{{.User.Useraname}}{{end}}</h1>
+      <div class="masthead__meta tabular">
+        <span id="task-count-label">{{len .Tasks}} {{if eq (len .Tasks) 1}}entry{{else}}entries{{end}}</span>
+        <span>{{.TodayDate}}</span>
+      </div>
+    </div>
+    <figure class="masthead__figure">
+      <img src="/assets/editorial-still.jpg" alt="Minimalist desk still life" />
+    </figure>
+  </header>
+
+  <div class="workspace-grid">
+    <!-- Left: Task Composer -->
+    <section class="composer" aria-label="Create new task">
+      <p class="micro-label">New Entry</p>
+      <h2 class="composer__title">Add a task</h2>
+
+      <form hx-post="/ui/tasks" hx-target="#task-list-container" hx-swap="innerHTML"
+            hx-on::after-request="if(event.detail.successful) this.reset()"
+            hx-indicator="#create-spinner">
+        <div class="field">
+          <label for="task-name">Title (Optional)</label>
+          <input id="task-name" name="task_name" type="text" placeholder="Leave blank for untitled" />
+          <span class="field__hint">Blank titles are numbered automatically.</span>
+        </div>
+
+        <div class="field">
+          <label for="task-desc">Description</label>
+          <textarea id="task-desc" name="task_desc" placeholder="Write a concise note on what needs attention..." required></textarea>
+        </div>
+
+        <div class="field">
+          <label for="task-deadline">Deadline (Optional)</label>
+          <input id="task-deadline" name="deadline" type="datetime-local" class="tabular" />
+        </div>
+
+        <button type="submit" class="btn btn--full">
+          Add Entry
+          <span id="create-spinner" class="htmx-indicator">...</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Right: Task Index & Search -->
+    <section aria-label="Task index">
+      <div class="index-toolbar">
+        <form class="search-form" hx-get="/ui/tasks/search" hx-target="#task-list-container" hx-swap="innerHTML" hx-indicator="#list-spinner">
+          <div class="field">
+            <label for="search-task-name">Lookup by Exact Name</label>
+            <input id="search-task-name" name="name" type="text" placeholder="Enter exact task name..." />
+          </div>
+          <button type="submit" class="btn btn--ghost btn--sm" style="padding: 10px 18px;">Find</button>
+        </form>
+
+        <div class="index-actions">
+          <span id="list-spinner" class="htmx-indicator">Loading...</span>
+          <button type="button" class="btn--text" hx-get="/ui/tasks" hx-target="#task-list-container" hx-swap="innerHTML" hx-indicator="#list-spinner">Show All</button>
+        </div>
+      </div>
+
+      <div id="task-list-container">
+        {{template "task_list" .}}
+      </div>
+    </section>
+  </div>
+</div>
+{{end}}
