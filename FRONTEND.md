@@ -237,6 +237,14 @@ All JSON responses (success and error) use this structure:
 
 ---
 
+#### 9. Delete Todo
+- **Request**: `DELETE /api/todo/{id}` (Bearer JWT required; `{id}` is the task UUID)
+- **Responses**:
+  - `204 No Content` (empty body — do not call `response.json()`).
+  - `400 Bad Request` (invalid UUID), `401 Unauthorized`, `404 Not Found` (task does not exist or belongs to another user).
+
+---
+
 ## 3. Tech Stack — Go (`html/template`) + HTMX
 
 Build the frontend using **Go server-rendered HTML templates + HTMX** (no React/Vue/Node build toolchain):

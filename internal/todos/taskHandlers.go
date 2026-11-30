@@ -242,3 +242,34 @@ func UpdateTaskHandler(cfg *api.ApiConfig) http.Handler {
 		utils.JsonResponse(w, http.StatusOK, "Task was updated successfully", taskToResponse(updatedTask))
 	})
 }
+
+func DeleteTaskHandler(cfg *api.ApiConfig) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		userID, err := ValidateRequest(r.Header, cfg.SecretKey)
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusUnauthorized, "Could not validate the user")
+			return
+		}
+
+		taskID, err := uuid.Parse(strings.TrimSpace(r.PathValue("id")))
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusBadRequest, "Invalid task ID")
+			return
+		}
+
+		rows, err := cfg.Db.DeleteTask(r.Context(), database.DeleteTaskParams{
+			ID:     taskID,
+			UserID: userID,
+		})
+		if err != nil {
+			utils.JsonResponseError(w, http.StatusInternalServerError, "Could not delete task")
+			return
+		}
+		if rows == 0 {
+			utils.JsonResponseError(w, http.StatusNotFound, "Task not found")
+			return
+		}
+
+		utils.RespondWithoutBody(w, http.StatusNoContent)
+	})
+}

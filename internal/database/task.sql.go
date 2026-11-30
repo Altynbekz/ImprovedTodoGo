@@ -53,6 +53,23 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 	return i, err
 }
 
+const deleteTask = `-- name: DeleteTask :execrows
+delete from tasks where id = $1 and user_id = $2
+`
+
+type DeleteTaskParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteTask, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const findTaskByName = `-- name: FindTaskByName :one
 select exists (select 1 from tasks where user_id = $1 and task_name = $2)
 `

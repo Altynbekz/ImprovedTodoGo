@@ -38,6 +38,9 @@ func NewRouter(cfg *api.ApiConfig) *http.ServeMux {
 	mux.Handle("PUT /api/todo", todos.UpdateTaskHandler(cfg))
 	log.Println(`Mapped "PUT /api/todo" -> UpdateTaskHandler`)
 
+	mux.Handle("DELETE /api/todo/{id}", todos.DeleteTaskHandler(cfg))
+	log.Println(`Mapped "DELETE /api/todo/{id}" -> DeleteTaskHandler`)
+
 	mux.Handle("POST /api/user", todos.CreateUser(cfg.Db))
 	log.Println(`Mapped "POST /api/user" -> CreateUser`)
 

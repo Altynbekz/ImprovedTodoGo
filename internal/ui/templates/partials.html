@@ -47,10 +47,16 @@
       <span class="created-meta">No deadline</span>
     {{end}}
     <span class="created-meta tabular">Added {{.CreatedFormatted}}</span>
-    <button type="button" class="btn--text"
-      hx-get="/ui/tasks/{{.ID}}/edit"
-      hx-target="#task-{{.ID}}"
-      hx-swap="outerHTML">Edit</button>
+    <div style="display: flex; gap: 14px; align-items: center;">
+      <button type="button" class="btn--text"
+        hx-get="/ui/tasks/{{.ID}}/edit"
+        hx-target="#task-{{.ID}}"
+        hx-swap="outerHTML">Edit</button>
+      <button type="button" class="btn--text" style="color: var(--accent-warm);"
+        hx-delete="/ui/tasks/{{.ID}}"
+        hx-target="#task-list-container"
+        hx-swap="innerHTML">Delete</button>
+    </div>
   </div>
 </li>
 {{if .Notice}}

@@ -89,6 +89,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ui/tasks/{id}", h.GetTaskItem)
 	mux.HandleFunc("GET /ui/tasks/{id}/edit", h.EditTaskForm)
 	mux.HandleFunc("PUT /ui/tasks/{id}", h.UpdateTask)
+	mux.HandleFunc("DELETE /ui/tasks/{id}", h.DeleteTask)
 	log.Println(`Mapped "/ui/tasks*" -> ui.TaskHandlers`)
 
 	mux.HandleFunc("GET /ui/account", h.AccountView)
@@ -622,6 +623,44 @@ func (h *Handler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 	tv := toTaskView(updated, 0)
 	tv.Notice = &Notice{Type: "success", Message: "Task updated successfully."}
 	h.render(w, http.StatusOK, "task_item", tv)
+}
+
+func (h *Handler) DeleteTask(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	taskID, err := uuid.Parse(strings.TrimSpace(r.PathValue("id")))
+	if err != nil {
+		h.renderNoticeOOB(w, "error", "Invalid task ID.")
+		return
+	}
+
+	ctx := r.Context()
+	rows, err := h.cfg.Db.DeleteTask(ctx, database.DeleteTaskParams{
+		ID:     taskID,
+		UserID: user.ID,
+	})
+	if err != nil {
+		h.renderNoticeOOB(w, "error", "Could not delete task.")
+		return
+	}
+	if rows == 0 {
+		h.renderNoticeOOB(w, "error", "Task not found.")
+		return
+	}
+
+	tasks, err := h.cfg.Db.GetTaskByUserId(ctx, user.ID)
+	if err != nil {
+		h.renderNoticeOOB(w, "error", "Task deleted, but failed to refresh list.")
+		return
+	}
+
+	h.render(w, http.StatusOK, "task_list", PageData{
+		Tasks:    toTaskViews(tasks),
+		OOBCount: true,
+		Notice:   &Notice{Type: "success", Message: "Task deleted."},
+	})
 }
 
 /* ---------- Account Handlers ---------- */

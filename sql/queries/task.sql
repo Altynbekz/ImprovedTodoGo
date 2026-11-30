@@ -26,6 +26,8 @@ select exists (select 1 from tasks where user_id = $1 and task_name = $2);
 -- name: GetTaskById :one
 select * from tasks where id = $1;
 
+-- name: DeleteTask :execrows
+delete from tasks where id = $1 and user_id = $2;
 -- name: UpdateTask :one
 update tasks
 set task_name = $1,
