@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
@@ -46,8 +47,12 @@ func main() {
 	}
 
 	server := http.Server{
-		Addr:    ":8082",
-		Handler: internal.Middleware(internal.NewRouter(cfg)),
+		Addr:              ":8082",
+		Handler:           internal.Middleware(internal.LoggingMiddleware(internal.TimeOutContext(10*time.Second, internal.NewRouter(cfg)))),
+		ReadTimeout:       time.Second * 10,
+		ReadHeaderTimeout: time.Second * 5,
+		WriteTimeout:      time.Second * 15,
+		IdleTimeout:       time.Minute,
 	}
 
 	log.Println("Server listening on http://localhost:8082")

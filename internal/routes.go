@@ -4,8 +4,10 @@ import (
 	"Altyn/projectOne/internal/api"
 	"Altyn/projectOne/internal/todos"
 	"Altyn/projectOne/internal/ui"
+	"context"
 	"log"
 	"net/http"
+	"time"
 )
 
 func Middleware(next http.Handler) http.Handler {
@@ -54,4 +56,32 @@ func NewRouter(cfg *api.ApiConfig) *http.ServeMux {
 	log.Println(`Mapped "POST /api/login" -> LoginUserHandler`)
 
 	return mux
+}
+
+func TimeOutContext(timeout time.Duration, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
+		defer cancel()
+
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+func LoggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+
+		next.ServeHTTP(rec, r)
+		log.Printf("%s %s -> %d (%v)", r.Method, r.URL.Path, rec.status, time.Since(start))
+	})
 }
