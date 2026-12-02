@@ -1,5 +1,10 @@
 # ImprovedTodoGo
 
+[![CI](https://github.com/Altynbekz/ImprovedTodoGo/actions/workflows/ci.yml/badge.svg)](https://github.com/Altynbekz/ImprovedTodoGo/actions/workflows/ci.yml)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-sqlc-336791?logo=postgresql&logoColor=white)
+![HTMX](https://img.shields.io/badge/UI-Go%20%2B%20HTMX-3366CC)
+
 A full-stack, production-styled Todo REST API and server-rendered HTMX web app built in **Go** and **PostgreSQL** — featuring type-safe SQL with `sqlc`, Argon2id password hashing, HS256 JWT authentication, composable HTTP middleware, and graceful shutdown.
 
 ## Highlights
