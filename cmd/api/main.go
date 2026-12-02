@@ -4,10 +4,14 @@ import (
 	"Altyn/projectOne/internal"
 	"Altyn/projectOne/internal/api"
 	"Altyn/projectOne/internal/database"
+	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -55,6 +59,25 @@ func main() {
 		IdleTimeout:       time.Minute,
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
 	log.Println("Server listening on http://localhost:8082")
-	log.Fatal(server.ListenAndServe())
+
+	go func() {
+		err := server.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Server error: %v", err)
+		}
+	}()
+	<-ctx.Done()
+
+	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdown); err != nil {
+		log.Printf("Shutdown error: %v", err)
+	}
+
+	log.Println("Server stopped gracefully")
+
 }

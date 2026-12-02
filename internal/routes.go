@@ -29,7 +29,7 @@ func NewRouter(cfg *api.ApiConfig) *http.ServeMux {
 	ui.NewHandler(cfg).RegisterRoutes(mux)
 
 	mux.Handle("POST /api/todo", todos.CreateTODO(cfg))
-	log.Println(`Mapped "POST /api/todo" -> CreateTODO`)
+	log.Println(`Mapped "POST /api/todo" -> CreateTODO `)
 
 	mux.Handle("GET /api/todo", todos.GetAllTodo(cfg))
 	log.Println(`Mapped "GET /api/todo" -> GetAllTodo`)
